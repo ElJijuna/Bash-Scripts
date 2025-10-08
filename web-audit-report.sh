@@ -1,0 +1,50 @@
+#!/bin/bash
+
+# Validar parámetros
+if [ -z "$1" ]; then
+  echo "❌ Debes pasar el runtime (npm, yarn, pnpm, bun)"
+  exit 1
+fi
+
+runtime=$1
+modo_auditoria=$2 # opcional
+
+# Leer nombre del paquete
+nombre_paquete=$(jq -r '.name' package.json)
+
+# Ejecutar auditoría
+report=$($runtime audit --json $modo_auditoria)
+
+# Dependencias (solo si el runtime lo soporta)
+if [ "$runtime" = "npm" ] || [ "$runtime" = "yarn" ] || [ "$runtime" = "pnpm" ]; then
+  echo "🔍 Buscando árbol de dependencias"
+  dependencies=$($runtime outdated --json | jq 'with_entries(.value |= {current: .current, wanted: .wanted, latest: .latest})')
+else
+  dependencies="{}"
+fi
+
+# Versiones
+if [ "$runtime" = "bun" ]; then
+  echo "📦 Obteniendo versión de bun, node y v8"
+  bun_version=$(bun --version)
+  node_version=$(node --version)
+  v8_version=$(node -p "process.versions.v8")
+  versions=$(jq -n --arg bun "$bun_version" --arg node "$node_version" --arg v8 "$v8_version" \
+    '{bun: $bun, node: $node, v8: $v8}')
+else
+  echo "📦 Obteniendo versión de npm, node y v8"
+  versions=$($runtime version --json | jq '{npm, node, v8}')
+fi
+
+# Construir el objeto final
+final_report=$(jq -n \
+  --arg runtime "$runtime" \
+  --arg name "$nombre_paquete" \
+  --argjson report "$report" \
+  --argjson dependencies "$dependencies" \
+  --argjson versions "$versions" \
+  '{runtime: $runtime, name: $name, report: $report, dependencies: $dependencies, versions: $versions}')
+
+# Guardar en archivo
+echo "$final_report" > "${nombre_paquete}.json"
+echo "✅ Reporte guardado en: ${nombre_paquete}.json"
