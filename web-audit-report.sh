@@ -10,7 +10,7 @@ runtime=$1
 modo_auditoria=$2 # opcional
 
 # Leer nombre del paquete
-nombre_paquete=$(jq -r '.name' package.json)
+name=$(jq -r '.name' package.json)
 
 # Fecha y hora
 date=$(($(date +%s) * 1000))
@@ -45,7 +45,7 @@ fi
 # Construir el objeto final
 final_report=$(jq -n \
   --arg runtime "$runtime" \
-  --arg name "$nombre_paquete" \
+  --arg name "$name" \
   --arg date "$date" \
   --arg commit "$commit" \
   --argjson report "$report" \
@@ -53,6 +53,8 @@ final_report=$(jq -n \
   --argjson versions "$versions" \
   '{runtime: $runtime, date: $date, commit: $commit, name: $name, report: $report, dependencies: $dependencies, versions: $versions}')
 
+final_report_file="${name}--web-audit.json"  
+
 # Guardar en archivo
-echo "$final_report" > "${nombre_paquete}.json"
-echo "✅ Reporte guardado en: ${nombre_paquete}.json"
+echo "$final_report" > "${final_report_file}"
+echo "✅ Reporte guardado en: ${final_report_file}"
