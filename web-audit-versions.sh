@@ -32,5 +32,5 @@ final_report=$(jq -n \
 final_report_file="${report}--versions.json"  
 
 # Guardar en archivo
-echo "$final_report" > "${final_report_file}"
+echo "$final_report" | jq -c > "${final_report_file}"
 echo "✅ Reporte guardado en: ${final_report_file}"
