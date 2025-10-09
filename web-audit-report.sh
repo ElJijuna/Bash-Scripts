@@ -12,6 +12,12 @@ modo_auditoria=$2 # opcional
 # Leer nombre del paquete
 nombre_paquete=$(jq -r '.name' package.json)
 
+# Fecha y hora
+date=$(($(date +%s) * 1000))
+
+# Commit
+commit=$(git rev-parse --short HEAD)
+
 # Ejecutar auditoría
 report=$($runtime audit --json $modo_auditoria)
 
@@ -40,10 +46,12 @@ fi
 final_report=$(jq -n \
   --arg runtime "$runtime" \
   --arg name "$nombre_paquete" \
+  --arg date "$date" \
+  --arg commit "$commit" \
   --argjson report "$report" \
   --argjson dependencies "$dependencies" \
   --argjson versions "$versions" \
-  '{runtime: $runtime, name: $name, report: $report, dependencies: $dependencies, versions: $versions}')
+  '{runtime: $runtime, date: $date, commit: $commit, name: $name, report: $report, dependencies: $dependencies, versions: $versions}')
 
 # Guardar en archivo
 echo "$final_report" > "${nombre_paquete}.json"
