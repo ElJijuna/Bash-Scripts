@@ -21,10 +21,24 @@ commit=$(git rev-parse --short HEAD)
 # Ejecutar auditoría
 report=$($runtime audit --json $modo_auditoria)
 
+# Leer devDependencies como array
+dev_deps=$(jq -r '.devDependencies | keys' package.json)
+
 # Dependencias (solo si el runtime lo soporta)
 if [ "$runtime" = "npm" ] || [ "$runtime" = "yarn" ] || [ "$runtime" = "pnpm" ]; then
   echo "🔍 Buscando árbol de dependencias"
-  dependencies=$($runtime outdated --json | jq 'with_entries(.value |= {current: .current, wanted: .wanted, latest: .latest})')
+  dependencies=$(
+    $runtime outdated --json | jq \
+      --argjson devDeps "$dev_deps" '
+      with_entries(
+        .key as $k |
+        .value |= {
+          current: .current,
+          wanted: .wanted,
+          latest: .latest,
+          dev: ($devDeps | index($k) != null)
+        }
+      )')
 else
   dependencies="{}"
 fi
