@@ -6,8 +6,15 @@ if [ -z "$1" ]; then
   exit 1
 fi
 
+if [ -z "$2" ]; then
+  echo "❌ Debes pasar el nombre del reporte para poder generarlo"
+  exit 1
+fi
+
 runtime=$1
-modo_auditoria=$2 # opcional
+report_name=$2
+final_report_file="$report_name--web-audit.json"
+modo_auditoria=$3 # opcional
 
 # Leer nombre del paquete
 name=$(jq -r '.name' package.json)
@@ -66,8 +73,6 @@ final_report=$(jq -n \
   --argjson dependencies "$dependencies" \
   --argjson versions "$versions" \
   '{runtime: $runtime, date: $date, commit: $commit, name: $name, report: $report, dependencies: $dependencies, versions: $versions}')
-
-final_report_file="${name}--web-audit.json"  
 
 # Guardar en archivo
 echo "$final_report" | jq -c > "${final_report_file}"
