@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:bash-scripts:test-coverage-report:v1",
+  "title": "Test Coverage Report v1",
+  "description": "Canonical test coverage report produced from Jest, Vitest, nyc, c8, or a plain lcov file.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "generatedAt",
+    "project",
+    "coverageTool",
+    "coverage",
+    "source"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "generatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "commit"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "commit": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "coverageTool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "format"],
+      "properties": {
+        "name": {
+          "enum": ["jest", "vitest", "nyc", "c8", "lcov"]
+        },
+        "format": {
+          "enum": ["json-summary", "lcov"]
+        }
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "summary", "files"],
+      "properties": {
+        "status": {
+          "const": "completed"
+        },
+        "summary": {
+          "$ref": "#/$defs/coverageSummary"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/coverageFile"
+          }
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["format", "raw"],
+      "properties": {
+        "format": {
+          "enum": ["json-summary", "lcov"]
+        },
+        "raw": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "metric": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["total", "covered", "skipped", "pct"],
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "covered": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "skipped": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "pct": {
+          "type": ["number", "null"]
+        }
+      }
+    },
+    "coverageSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lines", "statements", "functions", "branches"],
+      "properties": {
+        "lines": { "$ref": "#/$defs/metric" },
+        "statements": { "$ref": "#/$defs/metric" },
+        "functions": { "$ref": "#/$defs/metric" },
+        "branches": { "$ref": "#/$defs/metric" }
+      }
+    },
+    "coverageFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "lines", "statements", "functions", "branches"],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "lines": { "$ref": "#/$defs/metric" },
+        "statements": { "$ref": "#/$defs/metric" },
+        "functions": { "$ref": "#/$defs/metric" },
+        "branches": { "$ref": "#/$defs/metric" }
+      }
+    }
+  }
+}
