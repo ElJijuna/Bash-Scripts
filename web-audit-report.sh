@@ -91,10 +91,13 @@ if [ "$runtime" = "npm" ]; then
     --argjson devDeps "$dev_deps" '
       with_entries(
         .key as $k |
-        .value |= {
-          current: .current,
-          wanted: .wanted,
-          latest: .latest,
+        # npm reports duplicate/hoisted packages in workspaces as an array of
+        # per-location entries instead of a single object; use the first one.
+        (if (.value | type) == "array" then .value[0] else .value end) as $entry |
+        .value = {
+          current: $entry.current,
+          wanted: $entry.wanted,
+          latest: $entry.latest,
           dev: ($devDeps | index($k) != null)
         }
       )')
@@ -296,6 +299,10 @@ final_report=$(jq -n \
     outdated: {status: $outdatedStatus, packages: $outdatedPackages},
     source: {auditRaw: $auditRaw, outdatedRaw: (if $hasOutdatedSource then $outdatedRaw else null end)}
   }')
+
+if ! is_valid_json "$final_report"; then
+  error "failed to assemble the final report."
+fi
 
 # Save the report
 printf '%s\n' "$final_report" | jq -c > "$final_report_file"

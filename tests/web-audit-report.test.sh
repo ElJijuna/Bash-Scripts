@@ -244,6 +244,48 @@ EOF
   rm -rf -- "$fixture"
 }
 
+test_normalizes_npm_workspace_outdated() {
+  tests_run=$((tests_run + 1))
+  create_fixture
+  printf '%s\n' '{"name":"fixture"}' > "$fixture/package.json"
+
+  # In npm workspaces, `npm outdated --json` reports a duplicated/hoisted
+  # package as an array of per-location entries instead of a single object.
+  cat > "$fixture/bin/npm" <<'EOF'
+#!/bin/sh
+case "$1" in
+  audit) printf '%s\n' '{"metadata":{}}' ;;
+  outdated) printf '%s\n' '{"lodash":[{"current":"4.17.20","wanted":"4.17.21","latest":"4.17.21","location":"packages/a/node_modules/lodash"},{"current":"4.17.19","wanted":"4.17.21","latest":"4.17.21","location":"packages/b/node_modules/lodash"}]}' ;;
+  version) printf '%s\n' '{"npm":"10.0.0","node":"20.0.0","v8":"11.0.0"}' ;;
+esac
+EOF
+  chmod +x "$fixture/bin/npm"
+
+  output=$(cd "$fixture" && PATH="$fixture/bin:$PATH" "$script_path" npm security 2>&1)
+  status=$?
+  report_file="$fixture/security--web-audit.json"
+
+  if [ "$status" -ne 0 ]; then
+    fail 'normalizes npm workspace-duplicated outdated entries'
+  elif [ ! -s "$report_file" ]; then
+    fail 'does not leave an empty report for workspace-duplicated outdated entries'
+  elif ! jq -e '
+    .outdated.packages == [{
+      "name":"lodash",
+      "current":"4.17.20",
+      "wanted":"4.17.21",
+      "latest":"4.17.21",
+      "type":"production"
+    }]
+  ' "$report_file" >/dev/null; then
+    fail 'takes the first location for workspace-duplicated outdated entries'
+  else
+    pass 'normalizes npm workspace-duplicated outdated entries'
+  fi
+
+  rm -rf -- "$fixture"
+}
+
 test_normalizes_yarn_report() {
   tests_run=$((tests_run + 1))
   create_fixture
@@ -576,6 +618,7 @@ test_requires_report_name
 test_rejects_unsupported_runtime
 test_generates_a_valid_report
 test_normalizes_npm_findings
+test_normalizes_npm_workspace_outdated
 test_normalizes_yarn_report
 test_normalizes_yarn_classic_report
 test_normalizes_pnpm_report
